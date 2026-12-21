@@ -1,4 +1,4 @@
-import { log } from "./logger";
+import { log, logError } from "./logger";
 import { findToggleAndReturnState } from "./client";
 
 function validateFeatureToggleName(extensionName: string, toggleName: string): void {
@@ -18,7 +18,7 @@ export async function isFeatureEnabled(extensionName: string, toggleName: string
     return await findToggleAndReturnState(ftName);
   } catch (err) {
     const logErr = `[ERROR] Failed to determine if feature toggle ${ftName} is enabled. Returning feature DISABLED. Error message: ${err}`;
-    log(logErr);
+    logError(logErr);
     return false;
   }
 }

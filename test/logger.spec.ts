@@ -28,4 +28,12 @@ describe("Logger", () => {
     logger.log("some message");
     expect(logSpy.callCount).to.equal(0);
   });
+
+  it("Test logError method - always writes to console.error without line breaks", () => {
+    sinon.stub(process, "env").value({});
+    const errorSpy = sinon.stub(console, "error");
+    logger.logError("bad\nthing");
+    expect(errorSpy.callCount).to.equal(1);
+    expect(errorSpy.args[0][0]).to.equal("[Feature Toggle] badthing");
+  });
 });

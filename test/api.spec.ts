@@ -12,14 +12,16 @@ describe("isFeatureEnabled", () => {
 
   const testFailure = async (extensionName: string, featureToggleName: string, errMessage: string): Promise<void> => {
     const loggerSpy = sinon.stub(logger, "log");
+    const errorSpy = sinon.stub(logger, "logError");
     const isFeatureEnabled = await API.isFeatureEnabled(extensionName, featureToggleName);
 
     expect(isFeatureEnabled).to.be.false; // on error return false
-    expect(loggerSpy.callCount).to.equal(2);
+    expect(loggerSpy.callCount).to.equal(1);
+    expect(errorSpy.callCount).to.equal(1);
 
     const infoMessage = `Checking if Extension Name: "${extensionName}", Feature Toggle Name: "${featureToggleName}" is enabled`;
     expect(loggerSpy.args[0][0]).to.equal(infoMessage); // infoMessage
-    expect(loggerSpy.args[1][0]).to.equal(errMessage); // exception error
+    expect(errorSpy.args[0][0]).to.equal(errMessage); // exception error always logged
   };
 
   it("extension name is empty - throw Error and return false", async () => {
