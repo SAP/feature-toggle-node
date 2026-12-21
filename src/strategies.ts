@@ -1,36 +1,29 @@
 import { ContextData, createContextEntity } from "./current_context";
 import { convertPluralNameToSingular } from "./utils";
-import { Toggle } from "./client";
+import { Parameters, Toggle } from "./client";
 
 export interface IterateableContext extends ContextData {
   [key: string]: string;
 }
 
-enum ParametersNames {
-  environments = "environments",
-  infrastructures = "infrastructures",
-  landscapes = "landscapes",
-  subaccounts = "subaccounts",
-  users = "users",
-  wss = "wss",
-  tenantids = "tenantids",
-}
+export const TARGET_FIELDS: (keyof Parameters)[] = ["environments", "infrastructures", "landscapes", "subaccounts", "users", "wss", "tenantids"];
 
 /*
- * isMatchStrategies iterates over parameters in ParametersNames enum
+ * isMatchStrategies iterates over the toggle targeting fields
  * takes value by parameter name of toggle and parameter from currentContext
  * return true if any of currentContext parameter presented in toggle
  * */
 export function isMatchStrategies(toggle: Toggle): boolean {
   const currentContext: IterateableContext = createContextEntity();
   if (currentContext) {
-    for (const parameterName of Object.values(ParametersNames)) {
-      const parameterValue = toggle[parameterName];
+    for (const parameterName of TARGET_FIELDS) {
+      const parameterValue: unknown = toggle[parameterName];
 
       const singularParamName = convertPluralNameToSingular(parameterName);
       const currentContextParamValue = currentContext[singularParamName];
 
-      if (currentContextParamValue && parameterValue?.length && parameterValue.includes(currentContextParamValue)) {
+      // Array.isArray guard: a string value would turn includes() into a substring match
+      if (currentContextParamValue && Array.isArray(parameterValue) && parameterValue.includes(currentContextParamValue)) {
         return true;
       }
     }
@@ -40,5 +33,9 @@ export function isMatchStrategies(toggle: Toggle): boolean {
 }
 
 export function isToggleEnabled(toggle: Toggle): boolean {
-  return !toggle.disabled && toggle.strategies ? isMatchStrategies(toggle) : !toggle.disabled;
+  // fail closed: anything other than an explicit `disabled: false` is treated as disabled
+  if (toggle.disabled !== false) {
+    return false;
+  }
+  return toggle.strategies ? isMatchStrategies(toggle) : true;
 }
