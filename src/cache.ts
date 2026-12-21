@@ -20,8 +20,9 @@ export function setFeatureToggles(toggles: Features): void {
   ftCache.set(FEATURES_KEY, toggles);
 }
 
+// Evaluated values are only valid while [features] is live, so CACHE_TTL_SECONDS is a hard upper bound on staleness
 export function getToggleByKey(key: string): boolean | undefined {
-  return ftCache.get(key);
+  return ftCache.has(FEATURES_KEY) ? ftCache.get(key) : undefined;
 }
 
 export function setTogglesByKey(key: string, value: boolean): void {
