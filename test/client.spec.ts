@@ -125,13 +125,23 @@ describe("findToggleAndReturnState", () => {
   });
 });
 
-describe("refreshCacheByInterval", () => {
-  beforeEach(function () {
-    this.clock = sinon.useFakeTimers();
+describe("concurrent cold start", () => {
+  afterEach(() => {
+    sinon.restore();
   });
 
-  afterEach(function () {
-    this.clock = sinon.restore();
+  it("concurrent cache misses share a single server request", async () => {
+    const features: Client.Features = {
+      features: [{ name: "ext.a", strategies: false, disabled: false } as Client.Toggle, { name: "ext.b", strategies: false, disabled: false } as Client.Toggle],
+    };
+    const requestStub = sinon.stub(Request, "requestFeatureToggles").resolves(features);
+    sinon.stub(Cache, "getFeatureToggles").returns(undefined);
+    sinon.stub(Cache, "getToggleByKey").returns(undefined);
+
+    const results = await Promise.all([Client.findToggleAndReturnState("ext.a"), Client.findToggleAndReturnState("ext.b"), Client.findToggleAndReturnState("ext.c")]);
+
+    expect(results).to.deep.equal([true, true, false]);
+    expect(requestStub.callCount).to.equal(1);
   });
 });
 
