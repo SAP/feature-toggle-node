@@ -34,7 +34,7 @@ function makeRequest(url: URL): Promise<Buffer> {
   const client = url.protocol === "https:" ? https : http;
 
   return new Promise((resolve, reject) => {
-    const req = client.get(url, { timeout: REQUEST_TIMEOUT_MS }, (res) => {
+    const req = client.get(url, (res) => {
       log("Get Toggles from server with Status Code: " + res.statusCode);
 
       const status = res.statusCode ?? 0;
@@ -58,7 +58,9 @@ function makeRequest(url: URL): Promise<Buffer> {
       res.on("error", reject);
     });
 
-    req.on("timeout", () => req.destroy(new Error(`Feature toggle request timed out after ${REQUEST_TIMEOUT_MS}ms`)));
+    // Total deadline (connect + full body), not a socket idle timeout
+    const deadline = setTimeout(() => req.destroy(new Error(`Feature toggle request timed out after ${REQUEST_TIMEOUT_MS}ms`)), REQUEST_TIMEOUT_MS);
+    req.on("close", () => clearTimeout(deadline));
     req.on("error", reject);
   });
 }

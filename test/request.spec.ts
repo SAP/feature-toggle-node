@@ -4,7 +4,7 @@ import * as http from "http";
 import { AddressInfo } from "net";
 import { describe, afterEach, before, after, it } from "mocha";
 import * as logger from "../src/logger";
-import { getEndpoint, parseFeatures, requestFeatureToggles, MAX_RESPONSE_BYTES } from "../src/request";
+import { getEndpoint, parseFeatures, requestFeatureToggles, MAX_RESPONSE_BYTES, REQUEST_TIMEOUT_MS } from "../src/request";
 
 describe("request", () => {
   let server: http.Server;
@@ -96,6 +96,18 @@ describe("request", () => {
       };
       expect(await requestFeatureToggles()).to.be.undefined;
       expect(errorSpy.args[0][0]).to.contain("exceeds");
+    });
+
+    it("returns undefined when body is not complete within the total deadline", async () => {
+      sinon.stub(process, "env").value({ FTM_HOST: baseUrl });
+      const errorSpy = sinon.stub(logger, "logError");
+      const clock = sinon.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      handler = (req, res): void => {
+        res.write("{"); // slow drip: never ends
+        setImmediate(() => clock.tick(REQUEST_TIMEOUT_MS));
+      };
+      expect(await requestFeatureToggles()).to.be.undefined;
+      expect(errorSpy.args[0][0]).to.contain("timed out");
     });
 
     it("returns undefined on invalid JSON", async () => {
