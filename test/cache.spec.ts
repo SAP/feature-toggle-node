@@ -9,6 +9,7 @@ describe("Cache", () => {
   });
 
   it("save toggle value by key and check value in cache return true", () => {
+    Cache.setFeatureToggles({ features: [] });
     Cache.setTogglesByKey("key", true);
 
     expect(Cache.getToggleByKey("key")).to.equal(true);
@@ -26,5 +27,18 @@ describe("Cache", () => {
     Cache.setFeatureToggles(features);
 
     expect(Cache.getFeatureToggles()).to.deep.equal(features);
+  });
+
+  it("evaluated toggle expires together with features list", () => {
+    const clock = sinon.useFakeTimers();
+    Cache.flushCache();
+    Cache.setFeatureToggles({ features: [] });
+
+    clock.tick((Cache.CACHE_TTL_SECONDS - 1) * 1000);
+    Cache.setTogglesByKey("key", true);
+    expect(Cache.getToggleByKey("key")).to.equal(true);
+
+    clock.tick(2000);
+    expect(Cache.getToggleByKey("key")).to.equal(undefined);
   });
 });

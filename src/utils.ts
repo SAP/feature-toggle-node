@@ -9,7 +9,7 @@ export function getEnv(envName: string): string {
 
   if (envValue) {
     envValue = envValue.trim().toLowerCase();
-    log(`${envName} from env is: ${envValue}`);
+    log(`${envName} found in env`); // value not logged: may contain personal data
   }
 
   return envValue ?? "";

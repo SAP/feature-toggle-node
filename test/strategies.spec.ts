@@ -176,6 +176,29 @@ describe("isToggleEnabled", () => {
   });
 });
 
+describe("isToggleEnabled fail closed", () => {
+  afterEach(() => {
+    sinon.restore();
+  });
+
+  it("toggle without disabled field return false", () => {
+    const toggle = { name: "ext.ftName", strategies: false } as Toggle;
+    expect(isToggleEnabled(toggle)).to.be.false;
+  });
+
+  it("string target field does not substring match", () => {
+    const toggle = {
+      name: "ext.ftName",
+      strategies: true,
+      disabled: false,
+      users: ("admin@example.com" as unknown) as string[],
+    } as Toggle;
+
+    sinon.stub(CurrentContext, "createContextEntity").returns({ user: "admin" } as ContextData);
+    expect(isToggleEnabled(toggle)).to.be.false;
+  });
+});
+
 describe("isMatchStrategies", () => {
   afterEach(() => {
     sinon.restore();

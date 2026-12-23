@@ -49,9 +49,9 @@ To run the feature-toggle-node **locally**, you need to provide the following en
 - `USER_NAME` - Name of the user logged into SAP Business Application Studio (optional)
 - `TENANT_ID` - (optional)
 - `TENANT_NAME` - (optional)
-- `FTM_HOST` - Feature toggle server host (optional)
+- `FTM_HOST` - Feature toggle server base URL, `http://` or `https://` (optional, default `http://ft-manager.feature-toggle.svc.cluster.local`)
 - `LANDSCAPE_INFRASTRUCTURE` - (optional)
-- `SHOW_LOG` - If true, displays console logs (optional)
+- `SHOW_LOG` - If true, displays debug console logs (optional). Errors and security warnings are always written to `console.error`.
 
 Environment variables example:
 
@@ -78,6 +78,18 @@ import { isFeatureEnabled } from "@sap-devx/feature-toggle-node";
   }
 })();
 ```
+
+## Behavior
+
+- Toggles are cached for 5 minutes; server-side changes (including disabling a toggle) take effect within that window.
+- Requests time out after 5 seconds and responses larger than 5 MB are rejected.
+- Any failure (network error, non-2xx status, invalid JSON, malformed toggle record) results in the feature being reported as **disabled**. Failed responses are never cached.
+
+## Security Considerations
+
+- **Feature toggles are not an access-control mechanism.** Targeting (users, tenants, subaccounts, workspaces, landscapes) is evaluated client-side from environment variables of the running process. Anyone who controls the process environment can change the result. Never use `isFeatureEnabled` to protect data or authorize actions; enforce those checks on the server.
+- The default endpoint uses plain HTTP inside the Kubernetes cluster; transport encryption there is expected to come from the service mesh (Istio mTLS). When the server is reached outside the mesh, set `FTM_HOST` to an `https://` URL. A warning is logged when plain HTTP is used for a non-cluster host.
+- The feature toggle server API is unauthenticated and returns the full toggle catalog, including targeting lists. Restrict access to it on the server/network side (mesh authorization policy, network policy).
 
 ## How to obtain support
 Open an issue within this GitHub repository.
